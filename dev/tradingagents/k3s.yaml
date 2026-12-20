@@ -17,21 +17,75 @@ spec:
     spec:
       containers:
         - name: tradingagents
-          image: 10.20.30.1:30003/library/tradingagents:e4e40e10bdb3
-          command: ["sleep", "infinity"]
+          image: 10.20.30.1:30003/library/tradingagents:0c9fa2ff6c3a
+          ports:
+            - name: http
+              containerPort: 3000
           env:
             - name: DEEPSEEK_API_KEY
               valueFrom:
                 secretKeyRef:
                   name: tradingagents-secret
                   key: DEEPSEEK_API_KEY
+            - name: TAURIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: tradingagents-secret
+                  key: TAURIC_API_KEY
+                  optional: true
+            - name: WEB_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: tradingagents-secret
+                  key: WEB_TOKEN
+                  optional: true
             - name: TRADINGAGENTS_HOME
               value: /data
             - name: TRADINGAGENTS_NO_UPDATE_CHECK
               value: "1"
+            - name: WEB_PORT
+              value: "3000"
+            - name: HOST
+              value: 0.0.0.0
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
           volumeMounts:
             - name: data
               mountPath: /data
       volumes:
         - name: data
           emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tradingagents
+  namespace: stock-data
+  labels:
+    app: tradingagents
+spec:
+  type: NodePort
+  selector:
+    app: tradingagents
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+      nodePort: 30082
