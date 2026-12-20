@@ -32,6 +32,8 @@ spec:
     metadata:
       labels:
         app: tradingagents
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-12-20T10:30:00Z"
     spec:
       containers:
         - name: tradingagents
